@@ -1,6 +1,6 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#17100c"><title>Comandas Loandradeburguer</title>
+<meta name="theme-color" content="#141110"><title>Comandas Loandradeburguer</title>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0}body{font:16px system-ui,sans-serif;background:#f6f4f1;color:#17100c;padding-bottom:env(safe-area-inset-bottom)}
@@ -18,6 +18,33 @@ button{font-weight:700;cursor:pointer}.p{background:#ff8a00;border-color:#ff8a00
 table{width:100%;border-collapse:collapse;background:#fff;font-size:14px}th,td{padding:8px 4px;border-bottom:1px solid #ddd;text-align:right}th:first-child,td:first-child{text-align:left}
 .q{display:flex;gap:4px;align-items:center;justify-content:flex-end}.q button{min-width:44px;padding:0}
 #off{background:#ffd54a;text-align:center;padding:6px}
+
+:root{color-scheme:dark}
+body{background:#141110;color:#f7f2ec}
+main{padding:16px}h2{font-size:20px;margin-top:26px}
+header{background:rgba(20,17,16,.96);border-bottom:2px solid #ff8a00;padding-left:16px;padding-right:16px}
+header h1{font-size:24px}
+button,input,select{background:#27211e;border-color:#3d3430;color:#f7f2ec;border-radius:14px}
+header button{color:#f7f2ec}
+input:focus,select:focus,button:focus-visible{outline:2px solid #ff8a00;outline-offset:1px}
+input,select{min-height:54px}
+.p{background:#ff8a00;border-color:#ff8a00;color:#1b1000}.d{color:#ff7b86}
+.resumo{background:#211c1a;border:1px solid #38302c;border-radius:18px;padding:16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:end;gap:10px}
+.resumo .big{font-size:32px;color:#ff9d2e}.resumo small{color:#b9aca3}
+.grid{gap:12px}
+.mesa{min-height:104px;border-radius:18px;align-items:flex-start;padding:14px 16px;background:#14532d;border:1px solid #2f9e5b;color:#fff;font-size:15px;font-weight:600}
+.mesa.o{background:#8f1620;border-color:#f04b56;font-size:19px}
+.mesa .big{font-size:26px}
+table,.row{background:#211c1a}table{border-radius:14px;overflow:hidden}
+th{color:#b9aca3;font-weight:600}th,td,.row{border-color:#38302c}
+.row{border-radius:14px;margin-top:8px;padding:12px;border:1px solid #38302c}
+small{color:#b9aca3}
+.login{max-width:400px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:24px}
+.login h1{font-family:Oswald,Impact,sans-serif;font-size:clamp(26px,9vw,36px);line-height:1.1;text-align:center}
+.login p{text-align:center;color:#b9aca3;margin:6px 0 28px}
+.selo{width:84px;height:84px;margin:0 auto 16px;border-radius:24px;background:#ff8a00;display:grid;place-items:center;font-size:44px}
+.login .w{margin-top:12px}
+table{font-size:13px}th,td{padding:10px 3px}th:first-child,td:first-child{padding-left:8px}td:last-child,th:last-child{padding-right:8px;white-space:nowrap}td button{font-size:13px;padding:6px 8px;min-height:40px}td:first-child button{display:block;margin-top:6px}.q{gap:2px}.q button{min-width:36px}main>p.big{margin:12px 0}
 </style></head><body><div id="off" hidden>Sem internet. Confira a conexão antes de fechar contas.</div><div id="app"><main>Carregando…</main></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -72,7 +99,7 @@ function list(){const q=busca.toLowerCase();return products.filter(p=>q?p.n.toLo
 const picker=()=>`${field('busca','Buscar produto')}<select class="w" id="cat" aria-label="Categoria">${[...new Set([...Object.keys(MENU),...products.map(p=>p.c)])].map(c=>`<option ${c===cat?'selected':''}>${esc(c)}</option>`).join('')}</select><div id="list">${list()}</div>`;
 function draw(){
   if(!me)return;const keep={},foco=document.activeElement?.id;document.querySelectorAll('#app input').forEach(i=>keep[i.id]=i.value);let h='';
-  if(view==='home'){h=head('Mesas')+`<main><p class="big">Total aberto: ${R(NUMS.reduce((s,m)=>s+total(m),0))}</p><div class="grid">${NUMS.map(m=>{const o=items(m).length;return`<button class="mesa ${o?'o':''}" data-a="open" data-v="${m}"><span class="big">Mesa ${m}</span>${o?R(total(m)):'Livre'}</button>`}).join('')}</div></main>`}
+  if(view==='home'){h=head('Mesas')+`<main><div class="resumo"><div><small>Total aberto</small><div class="big">${R(NUMS.reduce((s,m)=>s+total(m),0))}</div></div><small>${NUMS.filter(m=>items(m).length).length} de 14 ocupadas</small></div><div class="grid">${NUMS.map(m=>{const o=items(m).length;return`<button class="mesa ${o?'o':''}" data-a="open" data-v="${m}"><span class="big">Mesa ${m}</span>${o?R(total(m)):'Livre'}</button>`}).join('')}</div></main>`}
   if(view==='mesa'){const it=items(mesa);h=head('Mesa '+mesa,1)+`<main>${it.length?`<table><tr><th>Lanche</th><th>Qtd.</th><th>Valor unit.</th><th>Total</th></tr>${it.map(([k,i])=>`<tr><td><b>${esc(i.n)}</b><small>${esc(i.c)}, por ${esc(i.by)}</small>${i.o?`<b style="display:block;color:#d96c00">Obs: ${esc(i.o)}</b>`:''}<button data-a="obs" data-v="${k}">Observação</button> <button class="d" data-a="rm" data-v="${k}">Remover</button></td><td><div class="q"><button aria-label="Diminuir" data-a="less" data-v="${k}">−</button>${i.q}<button aria-label="Aumentar" data-a="more" data-v="${k}">+</button></div></td><td>${R(i.p)}</td><td>${R(i.p*i.q)}</td></tr>`).join('')}</table><p class="big">TOTAL: ${R(total(mesa))}</p><button class="w d" data-a="close">Fechar e limpar comanda</button>`:'<p>Mesa livre. Adicione o primeiro produto abaixo.</p>'}<h2>Adicionar produtos</h2>${picker()}<h2>Alterações nesta mesa</h2>${logs.filter(l=>l.m===mesa).slice(0,15).map(hist).join('')}</main>`}
   if(view==='menu')h=head('Menu',1)+`<main><p>Você entrou como <b>${esc(me.name)}</b></p>${me.role==='admin'?'<button class="w" data-a="prod">Produtos e preços</button><button class="w" data-a="team">Funcionários</button>':''}<button class="w d" data-a="out">Sair</button><h2>Últimas alterações</h2>${logs.map(hist).join('')}</main>`;
   if(view==='prod')h=head('Produtos',1)+`<main>${products.length?'':`<button class="w p" data-a="seed">Importar cardápio (${seed.length} itens)</button>`}<button class="w p" data-a="new">Novo produto na categoria escolhida</button>${picker()}</main>`;
@@ -90,7 +117,7 @@ async function login(criar){const u=$('#u').value,s=$('#s').value;
   catch(e){creating=false;alert('Não foi possível entrar. Confira usuário e senha. ('+(e.code||e.message)+')')}}
 const seedMenu=()=>{const b=F.writeBatch(db);seed.forEach((p,i)=>b.set(doc('products','p'+String(i).padStart(3,'0')),p));return b.commit()};
 async function loginScreen(){const has=(await F.getDoc(doc('config','owner'))).exists();if(me)return;
-  $('#app').innerHTML=`<header><h1>Loandradeburguer</h1></header><main><h2>${has?'Entrar':'Criar conta do responsável'}</h2>${has?'':field('n','Seu nome')}${field('u','Usuário')}${field('s','Senha','password')}<button class="w p" data-a="${has?'in':'create'}">${has?'Entrar':'Criar conta'}</button></main>`}
+  $('#app').innerHTML=`<main class="login"><div class="selo" aria-hidden="true">🍔</div><h1>Loandradeburguer</h1><p>${has?'Comandas da equipe':'Criar conta do responsável'}</p>${has?'':field('n','Seu nome')}${field('u','Usuário')}${field('s','Senha','password')}<button class="w p" data-a="${has?'in':'create'}">${has?'Entrar':'Criar conta'}</button></main>`}
 
 let creating=false;
 function stop(){subs.forEach(f=>f());subs=[];me=null}
