@@ -1,0 +1,131 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17100c"><title>Comandas Loandradeburguer</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}body{font:16px system-ui,sans-serif;background:#f6f4f1;color:#17100c;padding-bottom:env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:2;background:#17100c;color:#fff;border-bottom:5px solid #ff8a00;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;gap:10px;align-items:center}
+header button{color:#17100c}header h1{flex:1;font-size:22px}h1,h2,h3,.big{font-family:Oswald,Impact,sans-serif}
+main{max-width:720px;margin:auto;padding:14px}h2{margin:20px 0 8px}
+button,input,select{font:inherit;min-height:48px;border-radius:10px;border:1px solid #bbb;padding:8px 12px;background:#fff;color:inherit}
+button{font-weight:700;cursor:pointer}.p{background:#ff8a00;border-color:#ff8a00;color:#17100c}.d{color:#b00020}
+.w{width:100%;margin-top:8px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(4,1fr)}}
+.mesa{min-height:96px;background:#137a3b;border:0;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.mesa.o{background:#c4161c}.big{font-size:24px}
+.row{display:flex;gap:8px;align-items:center;background:#fff;padding:10px;border-bottom:1px solid #ddd}
+.row>div{flex:1;min-width:0}small{display:block;color:#655}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:14px}th,td{padding:8px 4px;border-bottom:1px solid #ddd;text-align:right}th:first-child,td:first-child{text-align:left}
+.q{display:flex;gap:4px;align-items:center;justify-content:flex-end}.q button{min-width:44px;padding:0}
+#off{background:#ffd54a;text-align:center;padding:6px}
+</style></head><body><div id="off" hidden>Sem internet. Confira a conexão antes de fechar contas.</div><div id="app"><main>Carregando…</main></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import * as F from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import cfg from "./config.js";
+
+// Cardápio: nome|preço  ou  nome|industrial|artesanal (0 = não existe)
+const MENU={
+"Lanches":"X-PRENSADO|10;X-XAXI|12;X-BAURU|12;X-BURGUER|0|13;LANCHINHO|13|18;X-SALADA|15|18;BAGUNCINHA|15|0;BAGUNÇA DA CASA|19|24;BAGUNCINHA DUPLA|20|0;BAGUNCINHA CASEIRO|0|22;BAGUNCINHA CASEIRO DUPLA|0|27;CLASSIC KIDS|0|17;PRENSADO ARTESANAL|0|18;X-EGG|18;X-BRASIL|0|21;DUPLA SALADA|22|27;SÓ BOVINO|0|22;X-SALADA BACON|23|28;X-SALADA CALABRESA|23|28;CHEDDAR BAGUNÇA|24|27;X-BACON|25|27;X-CALABRESA|25|27;MESTRE DOS QUEIJOS|26|29;X-MATOGROSSO|0|26;X-ROSÁRIO|0|26;X-MISTURA|0|27;X-CARNE|28;X-FRANGO|28;X-LARICA|0|33",
+"Lanches Especiais":"X-BAGUNÇA|28|31;ORBITAL|0|30;FRANGO BACON|31;FRANGO CALABRESA|31;CARNE BACON|31;CARNE CALABRESA|31;LOANDRADE|0|31;XX-TUDO|31|36;X-SINISTRO|0|34;MONSTRO BURGUER|44|0;MATA FOME DO RAVI|0|47;XX-LOUCURA|0|47;MODA DA CASA|0|59",
+"Lanches Artesanais":"ARTESANAL KIDS|14;ARTESANAL SIMPLES|18;ARTESANAL E SALADA|21;ARTESANAL CALABRESA|24;ARTESANAL DUPLO BACON|27;ARTESANAL TRIPLO SMASH|36;ARTESANAL X COMPLETO|38;SUPER CALABRESO|20;SALADA GOURMET|24;ECLIPSE|25;GOURMET BACON|28;SABOR DIFERENTE (PRENSADO)|28;EXCLUSIVO GOURMET|40",
+"Adicionais":"CATUPIRY|2;CHEDDAR|2;SALSICHA|2;OVO|2;BATATA PALHA|2;PRESUNTO|4;MUSSARELA|4;HAMBÚRGUER INDUSTRIAL|4;PÃO|4;CALABRESA|5;BACON|5;HAMBÚRGUER ARTESANAL|6",
+"Hot-dog ao Molho":"HOT-DOG SIMPLES|10;HOT-DOG DUPLO ESPECIAL|13;HOT-DOG TLIPO ESPECIAL|15",
+"Hot-dog Prensado":"HOT-DOG SIMPLES PRENSADO|10;HOT-DOG DUPLO PRENSADO|13;HOT-DOG TRIPLO PRENSADO|15;HOT-DOG BACON|17;HOT-DOG CALABRESA|17;HOT-DOG CASEIRO|19;HOT-MEGA COMPLETO|26",
+"Pastéis":"CARNE|10;FRANGO|10;MUSSARELA|13;PRESUNTO E MUSSARELA|13;PIZZA|13;CARNE E FRANGO|15;CARNE E QUEIJO|15;FRANGO E QUEIJO|15;FRANGO E CATUPIRY|15;FRANGO E SHEDDAR|15",
+"Pastéis com Borda":"CARNE E QUEIJO|17;FRANGO E QUEIJO|17;FRANGO E CATUPIRY|17;CARNE E SHEDDAR|17;FRANGO E SHEDDAR|17",
+"Porções":"BATATA FRITA (P)|16;BATATA FRITA (M)|22;BATATA FRITA (G)|28;BATATA COM ADICIONAL DE CALABRESA (P)|22;BATATA COM ADICIONAL DE CALABRESA (M)|28;BATATA COM ADICIONAL DE CALABRESA (G)|34",
+"Bebidas":"ÁGUA SEM GÁS|4;SKOL E BRAHMA|4;ÁGUA COM GÁS|5;ORIGINAL|5;HEINEKEN|8;REFRIGERANTE LATA|7;REFRIGERANTE 1 LT|11;REFRIGERANTE 1,5 LT|14;REFRIGERANTE 2 LT|16"};
+const seed=Object.entries(MENU).flatMap(([c,s])=>s.split(';').flatMap(x=>{const[n,a,b]=x.split('|');return b===undefined?[{n,c,p:a*100}]:[[a,' (Industrial)'],[b,' (Artesanal)']].filter(v=>+v[0]).map(([p,t])=>({n:n+t,c,p:p*100}))}));
+
+const app=initializeApp(cfg),auth=A.getAuth(app),db=F.initializeFirestore(app,{});
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const R=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const mail=u=>u.trim().toLowerCase()+'@comanda.app';
+const NUMS=Array.from({length:14},(_,i)=>String(i+1).padStart(2,'0'));
+let me,tables={},products=[],staff=[],logs=[],view='home',mesa,cat='Lanches',busca='',subs=[];
+const doc=(...p)=>F.doc(db,...p),col=p=>F.collection(db,p);
+const items=m=>Object.entries(tables[m]?.items||{}).filter(([,i])=>i.q>0).sort((a,b)=>a[1].n.localeCompare(b[1].n));
+const total=m=>items(m).reduce((s,[,i])=>s+i.p*i.q,0);
+const log=(t,m,text)=>t.set(F.doc(col('logs')),{uid:me.id,name:me.name,m,text,at:Date.now()});
+const fail=e=>alert('Não foi possível salvar. Confira a internet e tente de novo. ('+(e.code||e.message)+')');
+
+async function add(id){const p=products.find(x=>x.id===id),m=mesa,k=id+'_'+p.p,b=F.writeBatch(db);
+  b.set(doc('tables',m),{items:{[k]:{n:p.n,c:p.c,p:p.p,q:F.increment(1),by:me.name}}},{merge:true});
+  log(b,m,'+1 '+p.n);b.commit().catch(fail)}
+function change(k,d){const m=mesa;return F.runTransaction(db,async t=>{const r=doc('tables',m),it={...(await t.get(r)).data()?.items},i=it[k];if(!i)return;
+  const q=d?i.q+d:0;if(q>0)it[k]={...i,q,by:me.name};else delete it[k];
+  t.set(r,{items:it});log(t,m,(d>0?'+1 ':d<0?'-1 ':'removeu ')+i.n)}).catch(fail)}
+function fechar(){const m=mesa,v=total(m);if(!confirm(`Fechar a mesa ${m}?\nTotal: ${R(v)}\nA comanda será apagada.`))return;
+  F.runTransaction(db,async t=>{const r=doc('tables',m),it=(await t.get(r)).data()?.items||{};
+    if(Object.values(it).reduce((s,i)=>s+i.p*Math.max(i.q,0),0)!==v)throw Error('a comanda mudou, confira o total');
+    t.delete(r);log(t,m,'fechou a conta: '+R(v))}).then(()=>{view='home';draw()}).catch(fail)}
+
+const head=(t,back)=>`<header>${back?'<button data-a="home">Voltar</button>':''}<h1>${t}</h1>${back?'':'<button data-a="menu">Menu</button>'}</header>`;
+const field=(id,l,type='text')=>`<input class="w" id="${id}" type="${type}" placeholder="${l}" aria-label="${l}" autocapitalize="none">`;
+function list(){const q=busca.toLowerCase();return products.filter(p=>q?p.n.toLowerCase().includes(q):p.c===cat).map(p=>`<div class="row"><div><b>${esc(p.n)}</b><small>${esc(p.c)} · ${R(p.p)}</small></div>${view==='prod'?`<button data-a="edit" data-v="${p.id}">Editar</button><button class="d" data-a="del" data-v="${p.id}">Excluir</button>`:`<button class="p" data-a="add" data-v="${p.id}">Adicionar</button>`}</div>`).join('')||'<p>Nenhum produto.</p>'}
+const picker=()=>`${field('busca','Buscar produto')}<select class="w" id="cat" aria-label="Categoria">${[...new Set([...Object.keys(MENU),...products.map(p=>p.c)])].map(c=>`<option ${c===cat?'selected':''}>${esc(c)}</option>`).join('')}</select><div id="list">${list()}</div>`;
+function draw(){
+  if(!me)return;const keep={},foco=document.activeElement?.id;document.querySelectorAll('#app input').forEach(i=>keep[i.id]=i.value);let h='';
+  if(view==='home'){h=head('Mesas')+`<main><p class="big">Total aberto: ${R(NUMS.reduce((s,m)=>s+total(m),0))}</p><div class="grid">${NUMS.map(m=>{const o=items(m).length;return`<button class="mesa ${o?'o':''}" data-a="open" data-v="${m}"><span class="big">Mesa ${m}</span>${o?R(total(m)):'Livre'}</button>`}).join('')}</div></main>`}
+  if(view==='mesa'){const it=items(mesa);h=head('Mesa '+mesa,1)+`<main>${it.length?`<table><tr><th>Lanche</th><th>Qtd.</th><th>Valor unit.</th><th>Total</th></tr>${it.map(([k,i])=>`<tr><td><b>${esc(i.n)}</b><small>${esc(i.c)}, por ${esc(i.by)}</small><button class="d" data-a="rm" data-v="${k}">Remover</button></td><td><div class="q"><button aria-label="Diminuir" data-a="less" data-v="${k}">−</button>${i.q}<button aria-label="Aumentar" data-a="more" data-v="${k}">+</button></div></td><td>${R(i.p)}</td><td>${R(i.p*i.q)}</td></tr>`).join('')}</table><p class="big">TOTAL: ${R(total(mesa))}</p><button class="w d" data-a="close">Fechar e limpar comanda</button>`:'<p>Mesa livre. Adicione o primeiro produto abaixo.</p>'}<h2>Adicionar produtos</h2>${picker()}<h2>Alterações nesta mesa</h2>${logs.filter(l=>l.m===mesa).slice(0,15).map(hist).join('')}</main>`}
+  if(view==='menu')h=head('Menu',1)+`<main><p>Você entrou como <b>${esc(me.name)}</b></p>${me.role==='admin'?'<button class="w" data-a="prod">Produtos e preços</button><button class="w" data-a="team">Funcionários</button>':''}<button class="w d" data-a="out">Sair</button><h2>Últimas alterações</h2>${logs.map(hist).join('')}</main>`;
+  if(view==='prod')h=head('Produtos',1)+`<main>${products.length?'':`<button class="w p" data-a="seed">Importar cardápio (${seed.length} itens)</button>`}<button class="w p" data-a="new">Novo produto na categoria escolhida</button>${picker()}</main>`;
+  if(view==='team')h=head('Funcionários',1)+`<main>${field('nn','Nome')}${field('nu','Usuário (sem espaços)')}${field('ns','Senha (6 ou mais)','password')}<button class="w p" data-a="hire">Cadastrar garçom</button><h2>Equipe</h2>${staff.map(s=>`<div class="row"><div><b>${esc(s.name)}</b><small>${esc(s.user)} · ${s.active?'ativo':'bloqueado'}</small></div>${s.id!==me.id?`<button data-a="toggle" data-v="${s.id}">${s.active?'Bloquear':'Liberar'}</button>`:''}</div>`).join('')}</main>`;
+  $('#app').innerHTML=h;for(const id in keep){const e=$('#'+id);if(e)e.value=keep[id]}if(foco)$('#'+foco)?.focus();
+}
+const hist=l=>`<div class="row"><div>Mesa ${esc(l.m)}: ${esc(l.text)}<small>${esc(l.name)}, ${new Date(l.at).toLocaleString('pt-BR')}</small></div></div>`;
+
+async function login(criar){const u=$('#u').value,s=$('#s').value;
+  try{if(!criar)return await A.signInWithEmailAndPassword(auth,mail(u),s);
+    const nome=$('#n').value.trim();if(!nome)return alert('Digite seu nome.');
+    creating=true;const c=await A.createUserWithEmailAndPassword(auth,mail(u),s).catch(e=>{if(e.code==="auth/email-already-in-use")return A.signInWithEmailAndPassword(auth,mail(u),s);throw e}),id=c.user.uid,b=F.writeBatch(db);
+    b.set(doc('config','owner'),{uid:id});b.set(doc('staff',id),{name:nome,user:u.trim().toLowerCase(),role:'admin',active:true});await b.commit();
+    creating=false;await seedMenu();start(c.user)}
+  catch(e){creating=false;alert('Não foi possível entrar. Confira usuário e senha. ('+(e.code||e.message)+')')}}
+const seedMenu=()=>{const b=F.writeBatch(db);seed.forEach((p,i)=>b.set(doc('products','p'+String(i).padStart(3,'0')),p));return b.commit()};
+async function loginScreen(){const has=(await F.getDoc(doc('config','owner'))).exists();if(me)return;
+  $('#app').innerHTML=`<header><h1>Loandradeburguer</h1></header><main><h2>${has?'Entrar':'Criar conta do responsável'}</h2>${has?'':field('n','Seu nome')}${field('u','Usuário')}${field('s','Senha','password')}<button class="w p" data-a="${has?'in':'create'}">${has?'Entrar':'Criar conta'}</button></main>`}
+
+let creating=false;
+function stop(){subs.forEach(f=>f());subs=[];me=null}
+function start(user){stop();let first=true;
+  const watch=(q,f)=>subs.push(F.onSnapshot(q,s=>{f(s);draw()},()=>{}));
+  subs.push(F.onSnapshot(doc('staff',user.uid),s=>{const d=s.data();
+    if(!d?.active){A.signOut(auth);return alert('Acesso não autorizado.')}
+    me={id:user.uid,...d};
+    if(first){first=false;const all=s=>s.docs.map(d=>({id:d.id,...d.data()}));
+      watch(col('tables'),s=>tables=Object.fromEntries(all(s).map(d=>[d.id,d])));
+      watch(col('products'),s=>products=all(s));
+      watch(col('staff'),s=>staff=all(s));
+      watch(F.query(col('logs'),F.orderBy('at','desc'),F.limit(60)),s=>logs=all(s))}
+    draw()}))}
+A.onAuthStateChanged(auth,u=>{if(creating)return;if(u)start(u);else{stop();view='home';loginScreen()}});
+
+async function hire(){const name=$('#nn').value.trim(),user=$('#nu').value.trim().toLowerCase(),s=$('#ns').value;
+  if(!name||!/^[a-z0-9._-]+$/.test(user)||s.length<6)return alert('Preencha nome, usuário sem espaços ou acentos e senha de 6 ou mais caracteres.');
+  const a2=A.getAuth(initializeApp(cfg,'n'+Date.now()));await A.setPersistence(a2,A.inMemoryPersistence);
+  const c=await A.createUserWithEmailAndPassword(a2,mail(user),s);
+  await F.setDoc(doc('staff',c.user.uid),{name,user,role:'garcom',active:true});await A.signOut(a2);
+  $('#nn').value=$('#nu').value=$('#ns').value='';alert('Garçom cadastrado.')}
+function editar(id){const p=products.find(x=>x.id===id)||{n:'',c:cat,p:0};
+  const n=prompt('Nome do produto',p.n)?.trim();if(!n)return;
+  const v=prompt('Preço em reais',(p.p/100).toFixed(2).replace('.',','));if(v===null)return;
+  const c=Math.round(Number(v.trim().replace(',','.'))*100);if(!(c>0))return alert('Preço inválido.');
+  F.setDoc(id?doc('products',id):F.doc(col('products')),{n,c:p.c,p:c}).catch(fail)}
+document.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,v}=b.dataset;
+  const go=x=>{view=x;busca='';$('#app').innerHTML='';draw();scrollTo(0,0)};
+  if(['home','menu','prod','team'].includes(a))go(a);
+  else if(a==='open'){mesa=v;go('mesa')}
+  else if(a==='add')add(v);else if(a==='more')change(v,1);else if(a==='less')change(v,-1);
+  else if(a==='rm'){if(confirm('Remover este item?'))change(v,0)}
+  else if(a==='close')fechar();else if(a==='in')login();else if(a==='create')login(true);
+  else if(a==='out')A.signOut(auth);else if(a==='seed')seedMenu().catch(fail);
+  else if(a==='new')editar();else if(a==='edit')editar(v);
+  else if(a==='del'){if(confirm('Excluir este produto do cardápio?'))F.deleteDoc(doc('products',v)).catch(fail)}
+  else if(a==='hire')hire().catch(fail);
+  else if(a==='toggle'){const s=staff.find(x=>x.id===v);F.updateDoc(doc('staff',v),{active:!s.active}).catch(fail)}};
+document.oninput=e=>{if(e.target.id==='busca'){busca=e.target.value;$('#list').innerHTML=list()}if(e.target.id==='cat'){cat=e.target.value;busca='';$('#busca').value='';$('#list').innerHTML=list()}};
+const net=()=>$('#off').hidden=navigator.onLine;addEventListener('online',net);addEventListener('offline',net);net();
+</script></body></html>
