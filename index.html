@@ -57,6 +57,10 @@ async function add(id){const p=products.find(x=>x.id===id),m=mesa,k=id+'_'+p.p,b
 function change(k,d){const m=mesa;return F.runTransaction(db,async t=>{const r=doc('tables',m),it={...(await t.get(r)).data()?.items},i=it[k];if(!i)return;
   const q=d?i.q+d:0;if(q>0)it[k]={...i,q,by:me.name};else delete it[k];
   t.set(r,{items:it});log(t,m,(d>0?'+1 ':d<0?'-1 ':'removeu ')+i.n)}).catch(fail)}
+function observar(k){const m=mesa,a=tables[m]?.items?.[k];if(!a)return;
+  const o=prompt('Observação para a cozinha (deixe vazio para apagar)',a.o||'');if(o===null)return;
+  return F.runTransaction(db,async t=>{const r=doc('tables',m),it={...(await t.get(r)).data()?.items};if(!it[k])return;
+    it[k]={...it[k],o:o.trim(),by:me.name};t.set(r,{items:it});log(t,m,'observação em '+it[k].n+': '+(o.trim()||'apagada'))}).catch(fail)}
 function fechar(){const m=mesa,v=total(m);if(!confirm(`Fechar a mesa ${m}?\nTotal: ${R(v)}\nA comanda será apagada.`))return;
   F.runTransaction(db,async t=>{const r=doc('tables',m),it=(await t.get(r)).data()?.items||{};
     if(Object.values(it).reduce((s,i)=>s+i.p*Math.max(i.q,0),0)!==v)throw Error('a comanda mudou, confira o total');
@@ -69,7 +73,7 @@ const picker=()=>`${field('busca','Buscar produto')}<select class="w" id="cat" a
 function draw(){
   if(!me)return;const keep={},foco=document.activeElement?.id;document.querySelectorAll('#app input').forEach(i=>keep[i.id]=i.value);let h='';
   if(view==='home'){h=head('Mesas')+`<main><p class="big">Total aberto: ${R(NUMS.reduce((s,m)=>s+total(m),0))}</p><div class="grid">${NUMS.map(m=>{const o=items(m).length;return`<button class="mesa ${o?'o':''}" data-a="open" data-v="${m}"><span class="big">Mesa ${m}</span>${o?R(total(m)):'Livre'}</button>`}).join('')}</div></main>`}
-  if(view==='mesa'){const it=items(mesa);h=head('Mesa '+mesa,1)+`<main>${it.length?`<table><tr><th>Lanche</th><th>Qtd.</th><th>Valor unit.</th><th>Total</th></tr>${it.map(([k,i])=>`<tr><td><b>${esc(i.n)}</b><small>${esc(i.c)}, por ${esc(i.by)}</small><button class="d" data-a="rm" data-v="${k}">Remover</button></td><td><div class="q"><button aria-label="Diminuir" data-a="less" data-v="${k}">−</button>${i.q}<button aria-label="Aumentar" data-a="more" data-v="${k}">+</button></div></td><td>${R(i.p)}</td><td>${R(i.p*i.q)}</td></tr>`).join('')}</table><p class="big">TOTAL: ${R(total(mesa))}</p><button class="w d" data-a="close">Fechar e limpar comanda</button>`:'<p>Mesa livre. Adicione o primeiro produto abaixo.</p>'}<h2>Adicionar produtos</h2>${picker()}<h2>Alterações nesta mesa</h2>${logs.filter(l=>l.m===mesa).slice(0,15).map(hist).join('')}</main>`}
+  if(view==='mesa'){const it=items(mesa);h=head('Mesa '+mesa,1)+`<main>${it.length?`<table><tr><th>Lanche</th><th>Qtd.</th><th>Valor unit.</th><th>Total</th></tr>${it.map(([k,i])=>`<tr><td><b>${esc(i.n)}</b><small>${esc(i.c)}, por ${esc(i.by)}</small>${i.o?`<b style="display:block;color:#d96c00">Obs: ${esc(i.o)}</b>`:''}<button data-a="obs" data-v="${k}">Observação</button> <button class="d" data-a="rm" data-v="${k}">Remover</button></td><td><div class="q"><button aria-label="Diminuir" data-a="less" data-v="${k}">−</button>${i.q}<button aria-label="Aumentar" data-a="more" data-v="${k}">+</button></div></td><td>${R(i.p)}</td><td>${R(i.p*i.q)}</td></tr>`).join('')}</table><p class="big">TOTAL: ${R(total(mesa))}</p><button class="w d" data-a="close">Fechar e limpar comanda</button>`:'<p>Mesa livre. Adicione o primeiro produto abaixo.</p>'}<h2>Adicionar produtos</h2>${picker()}<h2>Alterações nesta mesa</h2>${logs.filter(l=>l.m===mesa).slice(0,15).map(hist).join('')}</main>`}
   if(view==='menu')h=head('Menu',1)+`<main><p>Você entrou como <b>${esc(me.name)}</b></p>${me.role==='admin'?'<button class="w" data-a="prod">Produtos e preços</button><button class="w" data-a="team">Funcionários</button>':''}<button class="w d" data-a="out">Sair</button><h2>Últimas alterações</h2>${logs.map(hist).join('')}</main>`;
   if(view==='prod')h=head('Produtos',1)+`<main>${products.length?'':`<button class="w p" data-a="seed">Importar cardápio (${seed.length} itens)</button>`}<button class="w p" data-a="new">Novo produto na categoria escolhida</button>${picker()}</main>`;
   if(view==='team')h=head('Funcionários',1)+`<main>${field('nn','Nome')}${field('nu','Usuário (sem espaços)')}${field('ns','Senha (6 ou mais)','password')}<button class="w p" data-a="hire">Cadastrar garçom</button><h2>Equipe</h2>${staff.map(s=>`<div class="row"><div><b>${esc(s.name)}</b><small>${esc(s.user)} · ${s.active?'ativo':'bloqueado'}</small></div>${s.id!==me.id?`<button data-a="toggle" data-v="${s.id}">${s.active?'Bloquear':'Liberar'}</button>`:''}</div>`).join('')}</main>`;
@@ -119,7 +123,7 @@ document.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,v
   if(['home','menu','prod','team'].includes(a))go(a);
   else if(a==='open'){mesa=v;go('mesa')}
   else if(a==='add')add(v);else if(a==='more')change(v,1);else if(a==='less')change(v,-1);
-  else if(a==='rm'){if(confirm('Remover este item?'))change(v,0)}
+  else if(a==='obs')observar(v);else if(a==='rm'){if(confirm('Remover este item?'))change(v,0)}
   else if(a==='close')fechar();else if(a==='in')login();else if(a==='create')login(true);
   else if(a==='out')A.signOut(auth);else if(a==='seed')seedMenu().catch(fail);
   else if(a==='new')editar();else if(a==='edit')editar(v);
